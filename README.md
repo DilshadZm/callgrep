@@ -6,6 +6,8 @@ Callgrep is a macOS menu bar app that records your calls, transcribes them with
 speaker labels, and lets coding tools such as Claude Code, Cursor and Antigravity
 read and search them through MCP.
 
+![Recording a call with Callgrep, tagging the client and opening the transcript](docs/demo.gif)
+
 Decisions and bug reports often come up on a call and never reach the code. With
 Callgrep you can ask your coding tool, "Read the bookmarks from my latest
 Acme call and turn the bugs into tasks."

@@ -111,6 +111,19 @@ class ParserTests(unittest.TestCase):
             self.assertEqual(transcribe.base_from_recording(name), "/a/Call 1")
 
 
+class SilenceTests(unittest.TestCase):
+    def test_words_invented_during_silence_are_dropped(self):
+        def seg(start, end, text):
+            return {"start": start, "end": end, "speaker": "Them", "source": "call", "text": text}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "call.wav")
+            SarvamTests.write_wav(path, [0, 0, 0, 0, 3000, 3000])
+            kept = transcribe.drop_silent_segments([seg(0, 3, "Thank you."), seg(4, 6, "Hello")], path)
+            self.assertEqual([s["text"] for s in kept], ["Hello"])
+            SarvamTests.write_wav(path, [0, 0])
+            self.assertEqual(transcribe.drop_silent_segments([seg(0, 2, "Thank you.")], path), [])
+
+
 class SarvamTests(unittest.TestCase):
     def run_job(self, sounds, result, fail=None):
         """Runs engine_sarvam against a stand-in server; returns (segments or error, requests)."""
@@ -311,7 +324,7 @@ class EndToEndWhisperCpp(unittest.TestCase):
             os.makedirs(rec)
             base = os.path.join(rec, "Call 2026-12-25 at 10.30.15")
             for suffix in (" - my mic.m4a", " - call audio.m4a"):
-                open(base + suffix, "w").write("fake")
+                SarvamTests.write_wav(base + suffix, [3000] * 5)
 
             env = dict(os.environ, PATH=bindir + os.pathsep + os.environ.get("PATH", ""))
             proc = subprocess.run(

@@ -423,6 +423,17 @@ def resolve_whisper_model(model):
         % (name, DEFAULT_MODEL_DIR, DEFAULT_MODEL_DIR, DEFAULT_MODEL_DIR, DEFAULT_MODEL, DEFAULT_MODEL))
 
 
+def drop_silent_segments(segments, wav, quiet=100, slack=0.5):
+    """Whisper invents words such as "Thank you." when nobody speaks. The call audio is completely
+    silent then, so drop text that has no sound behind it."""
+    samples = _read_wav(wav)
+
+    def has_sound(seg):
+        part = samples[int(max(0, seg["start"] - slack) * 16000):int((seg["end"] + slack) * 16000)]
+        return not part or max(part) - min(part) > quiet
+    return [seg for seg in segments if has_sound(seg)]
+
+
 def engine_whispercpp(tracks, args, workdir):
     binary = find_tool("whisper-cli") or find_tool("whisper-cpp")
     if not binary:
@@ -436,7 +447,8 @@ def engine_whispercpp(tracks, args, workdir):
         run(cmd)
         # surrogateescape keeps the bytes of split letters for parse_whispercpp_json to join
         with open(out_base + ".json", "r", encoding="utf-8", errors="surrogateescape") as fh:
-            segments += parse_whispercpp_json(json.load(fh), speaker, source)
+            found = parse_whispercpp_json(json.load(fh), speaker, source)
+        segments += drop_silent_segments(found, wav)
     return segments, "whisper.cpp (%s)" % os.path.basename(model)
 
 
